@@ -75,6 +75,16 @@
   const size = () => { if (top.contains(document.activeElement) && document.activeElement.matches('input')) return; if (scrollY > 220) top.classList.add('is-compact'); else if (scrollY < 40) top.classList.remove('is-compact'); };
   addEventListener('scroll', size, { passive: true }); size();
 
+  // phone search: the button opens a search box under the logo
+  const fb = $('[data-find]');
+  if (fb) {
+    const box = $('#top-search'), set = on => { top.classList.toggle('find-on', on); fb.setAttribute('aria-expanded', String(on)); fb.setAttribute('aria-label', on ? 'Close search' : 'Search'); };
+    fb.addEventListener('click', () => { const on = !top.classList.contains('find-on'); set(on); if (on) $('input', box).focus(); });
+    top.addEventListener('keydown', e => { if (e.key === 'Escape' && top.classList.contains('find-on')) { set(false); fb.focus(); } });
+    document.addEventListener('pointerdown', e => { if (!top.contains(e.target)) set(false); });
+    matchMedia('(min-width:1100px)').addEventListener('change', () => set(false));
+  }
+
   // home slider: moves on its own until someone uses it, and can be paused
   const sl = $('[data-slider]');
   if (sl) {

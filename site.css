@@ -317,3 +317,8 @@ html:not(.js) [data-add],html:not(.js) [data-bag]{display:none}
 .trust{margin-top:1.1rem}.trust li{display:flex;align-items:center;gap:.7rem;padding:.3rem 0;font-size:.98rem}.trust svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--red);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .also{margin-top:1.5rem}.also h2{font-size:1.3rem}.also li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:.9rem;align-items:center;padding:.8rem 0;border-bottom:1px solid var(--line)}.also b{display:block;line-height:1.3}.also .btn{margin:0}.also .note{margin-top:.7rem}
 @media(max-width:380px){.acts{gap:.35rem}.acts .btn{padding-inline:.8rem}}
+/* phone search */
+.find-b .x{display:none}.find-on .find-b .x{display:block}.find-on .find-b .lens{display:none}html:not(.js) .find-b{display:none}
+@media(max-width:1099px){.top.find-on .search{display:flex;grid-column:1/-1;grid-row:2;padding:.2rem 0 .15rem;animation:find .22s cubic-bezier(.2,.7,.2,1)}.top .search label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.top .search .btn{min-height:48px;padding:.5rem 1.1rem;font-size:1rem}.top .search input{font-size:16px}}
+@keyframes find{from{opacity:0;transform:translateY(-10px)}}
+@media(max-width:400px){.acts{gap:.35rem}.acts .btn{padding-inline:.75rem}.logo img{height:46px}}
