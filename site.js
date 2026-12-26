@@ -78,8 +78,9 @@
   // phone search: the button opens a search box under the logo
   const fb = $('[data-find]');
   if (fb) {
-    const box = $('#top-search'), set = on => { top.classList.toggle('find-on', on); fb.setAttribute('aria-expanded', String(on)); fb.setAttribute('aria-label', on ? 'Close search' : 'Search'); };
+    const box = $('#top-search'), set = on => { top.classList.toggle('find-on', on); fb.setAttribute('aria-expanded', String(on)); };
     fb.addEventListener('click', () => { const on = !top.classList.contains('find-on'); set(on); if (on) $('input', box).focus(); });
+    $('[data-find-x]').addEventListener('click', () => { set(false); fb.focus(); });
     top.addEventListener('keydown', e => { if (e.key === 'Escape' && top.classList.contains('find-on')) { set(false); fb.focus(); } });
     document.addEventListener('pointerdown', e => { if (!top.contains(e.target)) set(false); });
     matchMedia('(min-width:1100px)').addEventListener('change', () => set(false));
