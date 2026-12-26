@@ -2,6 +2,60 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const WA = 'https://wa.me/17262106650?text=';
 
+  // bag: kept in this browser only. Shipping rule of the official shop: $7.50 for 1 item, $2.50 each extra, free from $140
+  const C = window.CAT || {}, usd = n => '$' + n.toFixed(2), root = $('link[rel=stylesheet]').getAttribute('href').replace('site.css', '');
+  let bag = {};
+  try { const b = JSON.parse(localStorage.getItem('ct-bag')) || {}; for (const k in b) if (C[k] && b[k] > 0) bag[k] = Math.min(20, Math.floor(b[k])); } catch (e) {}
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const save = () => { try { localStorage.setItem('ct-bag', JSON.stringify(bag)); } catch (e) {} draw(); };
+  const sum = () => { let n = 0, t = 0; for (const k in bag) { n += bag[k]; t += bag[k] * C[k][1]; } t = Math.round(t * 100) / 100; return { n, t, ship: !n || t >= 140 ? 0 : 5 + 2.5 * n }; };
+  const say = x => { const s = $('#say'); s.textContent = ''; setTimeout(() => { s.textContent = x; }, 50); };
+  const add = ids => { ids.forEach(i => { if (C[i]) bag[i] = Math.min(20, (bag[i] || 0) + 1); }); save(); };
+  const pic = i => { const m = el('img'); m.src = root + 'img/' + C[i][2]; m.width = m.height = 72; m.alt = ''; return m; };
+  function draw() {
+    const s = sum(), box = $('#bag-body');
+    $$('[data-n]').forEach(x => { x.textContent = s.n; });
+    if (!box) return;
+    box.textContent = '';
+    if (!s.n) { box.append(el('p', 'soft', 'Nothing in here yet. The $9.99 sponge soap is a good first try.')); const a = el('a', 'btn', 'See the shop'); a.href = root + 'shop/'; box.append(a); return; }
+    const left = Math.round((140 - s.t) * 100) / 100, bar = el('div', 'goal');
+    bar.append(el('p', '', left > 0 ? usd(left) + ' more and shipping is free' : 'Your order ships free'));
+    const m = el('progress'); m.max = 140; m.value = Math.min(140, s.t); m.setAttribute('aria-label', 'Progress to free shipping'); bar.append(m); box.append(bar);
+    const ul = el('ul', 'lines');
+    Object.keys(bag).forEach(i => {
+      const li = el('li'), d = el('div'), q = el('div', 'qty');
+      d.append(el('b', '', C[i][0]));
+      const b = (t, l, f) => { const x = el('button', '', t); x.type = 'button'; x.setAttribute('aria-label', l + ' ' + C[i][0]); x.dataset.k = l + i; x.onclick = () => { f(); save(); (($$('#bag-body button').find(y => y.dataset.k === x.dataset.k)) || $('[data-bag-x]')).focus(); say('Total before tax ' + usd(sum().t + sum().ship)); }; return x; };
+      q.append(b('−', 'One less', () => { if (--bag[i] < 1) delete bag[i]; }), el('span', '', bag[i]), b('+', 'One more', () => { bag[i] = Math.min(20, bag[i] + 1); }));
+      const rm = b('Remove', 'Remove', () => { delete bag[i]; }); rm.className = 'rm'; q.append(rm);
+      d.append(q); li.append(pic(i), d, el('span', 'pr', usd(bag[i] * C[i][1]))); ul.append(li);
+    });
+    box.append(ul);
+    // 1 suggestion that helps: the cheapest item that reaches free shipping, else something small
+    const rest = Object.keys(C).filter(i => !bag[i]).sort((a, b) => C[a][1] - C[b][1]);
+    const sug = left > 0 && (left <= 50 ? rest.find(i => C[i][1] >= left) : ['6138', '5347', '6142', '6210'].find(i => !bag[i]));
+    if (sug) { const x = el('div', 'sug'), d = el('div'), b = el('button', 'btn ln', 'Add'); d.append(el('b', '', C[sug][0] + ', ' + usd(C[sug][1])), el('span', 'soft', C[sug][1] >= left ? 'Makes your shipping free' : 'Adds only $2.50 shipping')); b.type = 'button'; b.setAttribute('aria-label', 'Add ' + C[sug][0]); b.onclick = () => { add([sug]); say(C[sug][0] + ' added'); $('[data-bag-x]').focus(); }; x.append(pic(sug), d, b); box.append(x); }
+    const t = el('div', 'sums'); [['Products', usd(s.t)], ['Shipping', s.ship ? usd(s.ship) : 'Free'], ['Total before tax', usd(s.t + s.ship)]].forEach(r => { const d = el('div'); d.append(el('span', '', r[0]), el('span', '', r[1])); t.append(d); });
+    const w = el('div', 'lt'); w.append(t); box.append(w);
+    const ids = Object.keys(bag), wa = el('a', 'btn wide' + (ids.length === 1 ? ' ln' : ''), 'Order this bag on WhatsApp'); wa.target = '_blank'; wa.rel = 'noopener';
+    wa.href = WA + encodeURIComponent('Hi, I would like to order:\n' + ids.map(i => bag[i] + ' x ' + C[i][0] + ' (no. ' + i + '), ' + usd(bag[i] * C[i][1])).join('\n') + '\nShipping: ' + (s.ship ? usd(s.ship) : 'free') + '\nTotal before tax: ' + usd(s.t + s.ship) + '\nMy ZIP code is: ');
+    if (ids.length === 1) { const c = el('a', 'btn wide', 'Check out, ' + usd(s.t + s.ship) + ' plus tax'); c.href = 'https://cosmoturcousa.com/checkout/?add-to-cart=' + ids[0] + '&quantity=' + bag[ids[0]]; box.append(c); }
+    box.append(wa, el('p', 'note', (ids.length === 1 ? 'Checkout opens on cosmoturcousa.com. ' : '') + 'WhatsApp opens with your list written out. Nothing is sent until you press send, and the shop confirms the total.'));
+  }
+  const bd = $('#bag');
+  if (bd) {
+    const shut = () => { bd.classList.remove('on'); setTimeout(() => bd.open && bd.close(), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 220); };
+    const openBag = () => { draw(); if (!bd.open) bd.showModal(); document.documentElement.classList.add('lock'); bd.offsetWidth; bd.classList.add('on'); };
+    $$('[data-bag]').forEach(b => b.addEventListener('click', openBag));
+    $('[data-bag-x]').addEventListener('click', shut);
+    bd.addEventListener('click', e => { if (e.target === bd) shut(); });
+    bd.addEventListener('cancel', e => { e.preventDefault(); shut(); });
+    bd.addEventListener('close', () => { bd.classList.remove('on'); document.documentElement.classList.remove('lock'); });
+    document.addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (!b) return; const ids = b.dataset.add.split(','); add(ids); openBag(); say(ids.length > 1 ? ids.length + ' products added' : C[ids[0]][0] + ' added'); });
+    addEventListener('storage', e => { if (e.key === 'ct-bag') { try { bag = JSON.parse(e.newValue) || {}; } catch (x) { bag = {}; } draw(); } });
+    draw();
+  }
+
   // phone menu
   const menu = $('#menu'), open = $('[data-menu-open]');
   if (menu && open) {
@@ -58,13 +112,14 @@
     let cat = chips.some(c => c.dataset.f === p.get('cat')) ? p.get('cat') : 'all'; q.value = p.get('q') || '';
     const run = () => {
       const words = q.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
-      cards.forEach(c => { const ok = (cat === 'all' || c.dataset.cat.split(' ').includes(cat)) && words.every(w => c.dataset.q.includes(w) || (w.length > 3 && w.endsWith('s') && c.dataset.q.includes(w.slice(0, -1)))); c.hidden = !ok; n += ok; });
+      cards.forEach(c => { const ok = (cat === 'all' || (cat === 'u10' && +c.dataset.price < 10) || c.dataset.cat.split(' ').includes(cat)) && words.every(w => c.dataset.q.includes(w) || (w.length > 3 && w.endsWith('s') && c.dataset.q.includes(w.slice(0, -1)))); c.hidden = !ok; n += ok; });
       chips.forEach(c => c.setAttribute('aria-pressed', String(c.dataset.f === cat)));
       $('#count').textContent = n + (n === 1 ? ' product' : ' products'); $('#none').hidden = n > 0;
       const s = new URLSearchParams(); if (cat !== 'all') s.set('cat', cat); if (q.value.trim()) s.set('q', q.value.trim()); history.replaceState(null, '', location.pathname + (s + '' ? '?' + s : ''));
     };
     chips.forEach(c => c.addEventListener('click', () => { cat = c.dataset.f; run(); }));
     q.addEventListener('input', run); $('#find').addEventListener('submit', e => { e.preventDefault(); run(); });
+    const first = [...cards]; $('#sort').addEventListener('change', e => { const v = e.target.value; list.append(...(v ? [...cards].sort((a, b) => (a.dataset.price - b.dataset.price) * (v === 'up' ? 1 : -1)) : first)); });
     $('#clear').addEventListener('click', () => { cat = 'all'; q.value = ''; run(); q.focus(); }); run();
   }
 
@@ -124,15 +179,15 @@
       top.forEach(({ s, hit }) => {
         const li = document.createElement('li');
         li.className = 'card'; li.style.setProperty('--t', '#f1e4d0');
-        li.innerHTML = '<span class="im"><img width="600" height="600" loading="lazy"></span><div class="b"><h3></h3><p class="p">$49.99</p><p class="d"></p></div><a class="btn ln" target="_blank" rel="noopener">View in official shop</a>';
+        li.innerHTML = '<span class="im"><img width="600" height="600" loading="lazy"></span><div class="b"><h3></h3><p class="p">$49.99</p><p class="d"></p></div><button class="btn ln" type="button">Add to bag</button>';
         const im = $('img', li); im.src = '../img/scents/' + s.id + '.webp'; im.alt = 'D&P ' + s.name + ' perfume bottle';
         $('h3', li).textContent = s.name;
         const fam = s.fam.includes(v('smell')) ? words[v('smell')] : words[s.fam[0]];
         $('.d', li).textContent = 'A ' + fam + ' scent. ' + (hit.length ? 'Your note: ' + hit.slice(0, 2).join(' and ').toLowerCase() + '. ' : '') + 'All notes: ' + s.notes.join(', ').toLowerCase() + '.';
-        $('a', li).href = 'https://cosmoturcousa.com/shop/' + s.slug + '/';
+        $('button', li).dataset.add = s.id;
         list.append(li);
       });
-      $('#res-wa').href = WA + encodeURIComponent('Hi, I would like these 3 perfumes for $149.97 with free shipping: ' + top.map(t => t.s.name + ' (' + t.s.code + ')').join(', ') + '.');
+      $('#res-add').dataset.add = top.map(t => t.s.id).join(',');
       const r = $('#res'); r.hidden = false; r.focus({ preventScroll: true }); r.scrollIntoView();
     });
   }
